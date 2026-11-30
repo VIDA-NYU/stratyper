@@ -301,14 +301,17 @@ def retrieve_seed_types(file_path:str, log_path_ctd:str, clusters:list[list[tupl
                         api_ctd:str='openrouter', model_ctd:str="google/gemini-3-flash",  
                         num_samples:int=10, whole_cluster:bool=True, context:str=None, ccta_refinement:bool=False,
                         logpath_ccta_refinement:str=None, api_ccta_refinement:str=None, model_ccta_refinement:str=None, num_rows:int=None,
-                        sampling:str='length', enforce_types:bool=False, temperature:float=0.3) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[int, list[str]], int, int]: 
+                        sampling:str='length', enforce_types:bool=False, temperature:float=0.3,
+                        seed_types:dict[str, list[str]]=None) -> tuple[dict[str, set[str]], dict[str, set[str]], dict[int, list[str]], int, int]: 
       
     inverted_index = dict() # store semantic types associated with each value
     communities_types = dict()
     annotations_stage_1 = dict()
 
 
-    semantic_types = {'numeric': set(), 'non_numeric': set()}
+    # a given vocabulary (seed_types) is offered for reuse before any type is discovered
+    semantic_types = {'numeric': set((seed_types or {}).get('numeric', [])),
+                      'non_numeric': set((seed_types or {}).get('non_numeric', []))}
     total_input_seed = 0
     total_output_seed = 0
     for community_index, community in tqdm(enumerate(clusters)):

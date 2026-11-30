@@ -19,7 +19,8 @@ class Stratyper:
     def __init__(self, dataset_path: str, respath: str, metadata_path: str, other_annotations_paths: dict[str, str], thresholds: dict[str, list[float]], 
                  number_of_samples_ctd: int, number_of_samples_ccta: int,number_of_rows_ccta: int, number_of_rows_judge:int,
                  min_cluster_size: int, sampling_type: str, providers: dict[str, str], models: dict[str, str], 
-                 temperatures: dict[str, float], context:str, ccta_refinement: bool = False):
+                 temperatures: dict[str, float], context:str, ccta_refinement: bool = False,
+                 seed_types: dict[str, list[str]] | list[str] | None = None):
         self.dataset_path= dataset_path
         self.respath = respath
         self.metadata_path = metadata_path
@@ -44,6 +45,10 @@ class Stratyper:
         self.input_tokens_ccta = 0
         self.output_tokens_ccta = 0
         self.ccta_refinement = ccta_refinement
+        # a plain list of seed types applies to numeric and non-numeric columns alike
+        if isinstance(seed_types, list):
+            seed_types = {'numeric': seed_types, 'non_numeric': seed_types}
+        self.seed_types = seed_types
 
         if not os.path.exists(self.respath):
             os.makedirs(self.respath)
@@ -211,7 +216,8 @@ class Stratyper:
                                     api_ctd=self.providers['ctd'], model_ctd=self.models['ctd'], sampling=self.sampling_type, 
                                     num_samples=self.number_of_samples_ctd, temperature=self.temperatures['ctd'], context=self.context, 
                                     num_rows=self.number_of_rows_ccta, ccta_refinement=self.ccta_refinement, logpath_ccta_refinement=logpath_ccta_refinement, 
-                                    api_ccta_refinement=api_ccta_refinement, model_ccta_refinement=model_ccta_refinement)
+                                    api_ccta_refinement=api_ccta_refinement, model_ccta_refinement=model_ccta_refinement,
+                                    seed_types=self.seed_types)
         else:
 
             
@@ -226,7 +232,8 @@ class Stratyper:
                                 api_ctd=self.providers['ctd'], model_ctd=self.models['ctd'], sampling=self.sampling_type,
                                 num_samples=self.number_of_samples_ctd, temperature=self.temperatures['ctd'], context=self.context, 
                                 num_rows=self.number_of_rows_ccta, ccta_refinement=self.ccta_refinement, logpath_ccta_refinement=logpath_ccta_refinement, 
-                                api_ccta_refinement=api_ccta_refinement, model_ccta_refinement=model_ccta_refinement)
+                                api_ccta_refinement=api_ccta_refinement, model_ccta_refinement=model_ccta_refinement,
+                                    seed_types=self.seed_types)
 
 
             for name_threshold, value_threshold in zip(self.thresholds['name_clusters'][1:], self.thresholds['value_clusters'][1:]):
@@ -934,6 +941,14 @@ class Stratyper:
         return df_results
 
 
+def load_seed_types(seed_types):
+    """Seed types from the config: inline (a list, or numeric / non_numeric lists) or a path to a YAML or JSON file of either."""
+    if isinstance(seed_types, str):
+        with open(seed_types, 'r') as f:
+            seed_types = yaml.safe_load(f)
+    return seed_types
+
+
 if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
@@ -951,7 +966,8 @@ if __name__ == "__main__":
                           thresholds={'name_clusters': config['name_clusters'], 'value_clusters': config['value_clusters']}, number_of_samples_ctd=config['number_of_samples_ctd'],
                           number_of_samples_ccta=config['number_of_samples_ccta'], number_of_rows_ccta=config['number_of_rows_ccta'], 
                           number_of_rows_judge=config['number_of_samples_judge'], min_cluster_size=config['min_cluster_size'], 
-                          sampling_type=config['sampling_type'], context=config['context'], ccta_refinement=config.get('ccta_refinement', False))
+                          sampling_type=config['sampling_type'], context=config['context'], ccta_refinement=config.get('ccta_refinement', False),
+                          seed_types=load_seed_types(config.get('seed_types', None)))
     
     if args.print_progress:
         print('Computing Metadata, Content and Seed Clusters...')

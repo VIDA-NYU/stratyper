@@ -72,3 +72,10 @@ number_of_samples_judge: 10
 
 # Whether to run Closed-Set Column Type Annotation (CCTA) refinement for communities with multiple assigned types (default: false)
 ccta_refinement: false
+
+# OPTIONAL: a given vocabulary to start the type index with (default: null -> discover every type from scratch)
+# Seed types are offered for reuse from the first cluster on, so known concepts keep the given names
+# A list applies to all columns; numeric / non_numeric lists split them; a string is a path to a YAML or JSON file of either
+# Example: seed_types: ["Calendar Year", "Latitude", "Longitude", "Country Name"]
+# Example: seed_types: {numeric: ["Calendar Year", "Latitude"], non_numeric: ["Country Name", "ISO 3166-1 Alpha-3 Code"]}
+seed_types: null
