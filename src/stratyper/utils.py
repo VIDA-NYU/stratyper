@@ -532,9 +532,15 @@ def get_client(provider: str) -> OpenAI | Portkey:
     }
 
     if provider == "portkey":
+        options = {}
+        # A self-hosted or institutional gateway (e.g. https://ai-gateway.example.edu/v1);
+        # Portkey's public gateway otherwise.
+        if os.getenv("PORTKEY_BASE_URL"):
+            options["base_url"] = os.getenv("PORTKEY_BASE_URL")
         return Portkey(
             api_key=os.getenv("PORTKEY_API_KEY"),
-            virtual_key=os.getenv("PORTKEY_VIRTUAL_API_KEY")
+            virtual_key=os.getenv("PORTKEY_VIRTUAL_API_KEY"),
+            **options
         )
     elif provider in configs:
         conf = configs[provider]
