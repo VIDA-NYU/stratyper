@@ -27,37 +27,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     config = _load_config(args.config)
 
-    stratyper = Stratyper(dataset_path=config['dataset_path'], respath=config['results_path'], metadata_path=config.get('metadata_path', None),
-                          other_annotations_paths=config.get('other_annotations_paths', None),
-                          providers=config['providers'], models=config['models'], temperatures=config['temperatures'],
-                          thresholds={'name_clusters': config['name_clusters'], 'value_clusters': config['value_clusters']}, number_of_samples_ctd=config['number_of_samples_ctd'],
-                          number_of_samples_ccta=config['number_of_samples_ccta'], number_of_rows_ccta=config['number_of_rows_ccta'],
-                          number_of_rows_judge=config['number_of_samples_judge'], min_cluster_size=config['min_cluster_size'],
-                          sampling_type=config['sampling_type'], context=config['context'], ccta_refinement=config.get('ccta_refinement', False))
-
-    if args.print_progress:
-        print('Computing Metadata, Content and Seed Clusters...')
-
-    stratyper.compute_clusters(embedding_path=config['embedding_path'], recompute=False) # recompute = True if we want to recompute embeddings
-
-    if args.print_progress:
-        print('Starting Semantic Type Discovery...')
-
-    stratyper.column_type_discovery()
-
-    if args.print_progress:
-        print('Semantic Type Discovery Completed.')
-        stratyper.get_number_of_types()
-        print('Starting Closed-Set Column Type Annotation...')
-
-    stratyper.closed_cta()
-
-    stratyper.combine_annotations()
-
-    if args.print_progress:
-        print('Closed-Set Column Type Annotation Completed.')
-        stratyper.get_token_usage(include_ccta=True)
-        stratyper.get_coverage()
+    stratyper = Stratyper.from_config(config)
+    stratyper.run(print_progress=args.print_progress)
 
     if args.evaluate:
         if args.print_progress:

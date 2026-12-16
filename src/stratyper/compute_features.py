@@ -13,6 +13,10 @@ from .constants import NAN_VALUES
 import torch
 
 def _get_device() -> str:
+    # STRATYPER_DEVICE chooses the device for embeddings (e.g. "cpu", "cuda",
+    # "mps"); otherwise the GPU if there is one.
+    if os.getenv("STRATYPER_DEVICE"):
+        return os.environ["STRATYPER_DEVICE"]
     if torch.backends.mps.is_available():
         return "mps"
     if torch.cuda.is_available():

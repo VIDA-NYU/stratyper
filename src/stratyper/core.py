@@ -930,3 +930,91 @@ class Stratyper:
                 df_results.at[index, df_results.columns[col_index]] = value
 
         return df_results
+
+    # Defaults for the settings a configuration may leave out (as in
+    # config/stratyper.example.yaml).
+    CONFIG_DEFAULTS = {
+        'metadata_path': None,
+        'embedding_path': None,
+        'other_annotations_paths': None,
+        'min_cluster_size': 2,
+        'temperatures': {'ctd': 0.3, 'ccta': 0.0, 'judge': 0.0},
+        'sampling_type': 'length',
+        'context': 'most_frequent_5',
+        'number_of_rows_ccta': 3,
+        'number_of_samples_ctd': 10,
+        'number_of_samples_ccta': 10,
+        'number_of_samples_judge': 10,
+        'ccta_refinement': False,
+    }
+    REQUIRED_SETTINGS = ('dataset_path', 'results_path', 'name_clusters', 'value_clusters', 'providers', 'models')
+
+    @classmethod
+    def from_config(cls, config: dict | str) -> 'Stratyper':
+        """
+        Create StraTyper from a configuration: a dict, or the path of a YAML file,
+        with the settings of config/stratyper.example.yaml. Settings left out
+        take the defaults in CONFIG_DEFAULTS.
+        """
+        if isinstance(config, (str, os.PathLike)):
+            import yaml
+
+            with open(config, 'r') as f:
+                config = yaml.safe_load(f)
+        missing = [key for key in cls.REQUIRED_SETTINGS if config.get(key) is None]
+        if missing:
+            raise ValueError(f'Missing settings in the StraTyper configuration: {", ".join(missing)}')
+        config = {**cls.CONFIG_DEFAULTS, **config}
+        temperatures = {**cls.CONFIG_DEFAULTS['temperatures'], **(config['temperatures'] or {})}
+
+        stratyper = cls(dataset_path=config['dataset_path'], respath=config['results_path'], metadata_path=config['metadata_path'],
+                        other_annotations_paths=config['other_annotations_paths'],
+                        providers=config['providers'], models=config['models'], temperatures=temperatures,
+                        thresholds={'name_clusters': config['name_clusters'], 'value_clusters': config['value_clusters']},
+                        number_of_samples_ctd=config['number_of_samples_ctd'], number_of_samples_ccta=config['number_of_samples_ccta'],
+                        number_of_rows_ccta=config['number_of_rows_ccta'], number_of_rows_judge=config['number_of_samples_judge'],
+                        min_cluster_size=config['min_cluster_size'], sampling_type=config['sampling_type'],
+                        context=config['context'], ccta_refinement=config['ccta_refinement'])
+        stratyper.embedding_path = config['embedding_path']
+        return stratyper
+
+    def run(self, print_progress: bool = False, recompute_embeddings: bool = False) -> dict[str, dict[str, list[str]]]:
+        """
+        Discover the semantic types of the collection and annotate its columns.
+
+        Returns the types of each annotated column, by file and column name:
+        {"file.csv": {"column": ["type", ...], ...}, ...}. Columns that could not
+        be annotated are left out. Intermediate results are stored in the results
+        path, and a later run with the same results path reuses them.
+        """
+        if print_progress:
+            print('Computing Metadata, Content and Seed Clusters...')
+
+        self.compute_clusters(embedding_path=getattr(self, 'embedding_path', None), print_progress=print_progress,
+                              recompute=recompute_embeddings)
+
+        if print_progress:
+            print('Starting Semantic Type Discovery...')
+
+        self.column_type_discovery(print_progress=print_progress)
+
+        if print_progress:
+            print('Semantic Type Discovery Completed.')
+            self.get_number_of_types()
+            print('Starting Closed-Set Column Type Annotation...')
+
+        self.closed_cta(print_progress=print_progress)
+        self.combine_annotations()
+
+        if print_progress:
+            print('Closed-Set Column Type Annotation Completed.')
+            self.get_token_usage(include_ccta=True)
+            self.get_coverage()
+
+        return self.annotations['all']
+
+    def get_semantic_types(self) -> list[str]:
+        """The semantic types discovered in the collection, sorted (after run())."""
+        if not hasattr(self, 'semantic_types'):
+            return []
+        return sorted(self.semantic_types['numeric'] | self.semantic_types['non_numeric'])
