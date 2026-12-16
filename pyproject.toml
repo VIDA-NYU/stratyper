@@ -1,0 +1,62 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "stratyper"
+dynamic = ["version"]
+description = "Automated semantic type discovery and multi-type annotation for dataset collections"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Christos Koutras" },
+    { name = "VIDA Lab, New York University" },
+]
+requires-python = ">=3.11"
+keywords = ["semantic types", "column type annotation", "data discovery", "LLM", "tabular data"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Database",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+# Only what the code imports, with wide ranges so StraTyper can be installed
+# next to other tools (e.g. sentence-transformers 3.x and NumPy 1.x or 2.x).
+dependencies = [
+    "json-repair>=0.25",
+    "nltk>=3.8",
+    "numpy>=1.24",
+    "openai>=1.40,<3",
+    "pandas>=2.0,<3",
+    "portkey-ai>=1.0",
+    "python-dotenv>=1.0",
+    "PyYAML>=6.0",
+    "scikit-learn>=1.3",
+    "scipy>=1.10",
+    "sentence-transformers>=3.0",
+    "torch>=2.0",
+    "tqdm>=4.60",
+]
+
+[project.urls]
+Homepage = "https://github.com/VIDA-NYU/stratyper"
+Repository = "https://github.com/VIDA-NYU/stratyper"
+Issues = "https://github.com/VIDA-NYU/stratyper/issues"
+
+[project.scripts]
+stratyper = "stratyper.cli:main"
+stratyper-llm-baseline = "stratyper.cli:baseline_main"
+
+[tool.hatch.version]
+path = "src/stratyper/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/stratyper"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/stratyper", "config", "README.md", "LICENSE", "pyproject.toml"]

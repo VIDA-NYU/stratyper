@@ -2,14 +2,14 @@ import pandas as pd
 import numpy as np
 import os
 from sentence_transformers import SentenceTransformer
-from utils import standardize_column
+from .utils import standardize_column
 from tqdm import tqdm
 from collections import OrderedDict
 import string
 import nltk 
 import math
 from scipy.stats import kurtosis, skew
-from constants import NAN_VALUES
+from .constants import NAN_VALUES
 import torch
 
 def _get_device() -> str:

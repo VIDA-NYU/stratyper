@@ -1,11 +1,9 @@
-import argparse
 import os
 import pandas as pd
-import yaml
-from constants import NAN_VALUES
-from llm_inference import retrieve_seed_types, cluster_type_annotation, closed_cta_single, judge_column_type
-from compute_features import compute_column_name_embeddings, compute_column_value_embeddings
-from utils import get_embeddings_index, suppress_output, normalize_string
+from .constants import NAN_VALUES
+from .llm_inference import retrieve_seed_types, cluster_type_annotation, closed_cta_single, judge_column_type
+from .compute_features import compute_column_name_embeddings, compute_column_value_embeddings
+from .utils import get_embeddings_index, suppress_output, normalize_string
 from sentence_transformers import  SentenceTransformer, util
 from sklearn.preprocessing import normalize
 import pickle
@@ -932,61 +930,3 @@ class Stratyper:
                 df_results.at[index, df_results.columns[col_index]] = value
 
         return df_results
-
-
-if __name__ == "__main__":
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--config', type=str, default='configs/stratyper.yaml')
-    parser.add_argument('--print', action='store_true', dest='print_progress', default=False, help='Whether to print progress information during execution.')
-    parser.add_argument('--evaluate', action='store_true', dest='evaluate', help='Run LLM-Judge evaluation after completing StraTyper execution.')
-    parser.add_argument('--restart-eval', action='store_true', dest='restart_eval', help='Whether to restart the evaluation process from scratch, ignoring any existing evaluation results.')
-    args = parser.parse_args()
-    with open(args.config, 'r') as f:
-        config = yaml.safe_load(f)
-
-    stratyper = Stratyper(dataset_path=config['dataset_path'], respath=config['results_path'], metadata_path=config.get('metadata_path', None),
-                          other_annotations_paths=config.get('other_annotations_paths', None),
-                          providers=config['providers'], models=config['models'], temperatures=config['temperatures'],
-                          thresholds={'name_clusters': config['name_clusters'], 'value_clusters': config['value_clusters']}, number_of_samples_ctd=config['number_of_samples_ctd'],
-                          number_of_samples_ccta=config['number_of_samples_ccta'], number_of_rows_ccta=config['number_of_rows_ccta'], 
-                          number_of_rows_judge=config['number_of_samples_judge'], min_cluster_size=config['min_cluster_size'], 
-                          sampling_type=config['sampling_type'], context=config['context'], ccta_refinement=config.get('ccta_refinement', False))
-    
-    if args.print_progress:
-        print('Computing Metadata, Content and Seed Clusters...')
-
-    stratyper.compute_clusters(embedding_path=config['embedding_path'], recompute=False) # recompute = True if we want to recompute embeddings
-
-    if args.print_progress:
-        print('Starting Semantic Type Discovery...')
-
-    stratyper.column_type_discovery()
-
-    if args.print_progress:
-        print('Semantic Type Discovery Completed.')
-        stratyper.get_number_of_types()
-        print('Starting Closed-Set Column Type Annotation...')
-
-    stratyper.closed_cta()
-
-    stratyper.combine_annotations()
-
-
-    if args.print_progress:
-        print('Closed-Set Column Type Annotation Completed.')
-        stratyper.get_token_usage(include_ccta=True)
-        stratyper.get_coverage()
-    
-    if args.evaluate:
-        if args.print_progress:
-            print('Starting Evaluation with LLM-as-a-Judge...')
-
-        stratyper.load_columns_descriptions()
-        eval_df = stratyper.evaluate(restart=args.restart_eval, store_dict=True)
-
-        if args.print_progress:
-            print('Evaluation Completed.')
-            print(eval_df)
-
-        eval_df.to_csv(os.path.join(config['results_path'], 'evaluation_results.csv'), index=False)

@@ -1,16 +1,13 @@
-from prompts import column_type_annotation, \
+from .prompts import column_type_annotation, \
     closed_column_type_annotation, cluster_type_annotation_prompt, judge_column_type_prompt
-from utils import extract_dict_from_response, log_llm_call, suppress_output, get_client
-import argparse
+from .utils import extract_dict_from_response, log_llm_call, suppress_output, get_client
 import pandas as pd
 from tqdm import tqdm
 import os
-import pickle as pkl
 from pandas.api.types import is_numeric_dtype
-from constants import NAN_VALUES
+from .constants import NAN_VALUES
 import re
 from difflib import get_close_matches
-import yaml
 import numpy as np 
 
 def llm_cta_directory(dataset_path:str, log_filepath:str=None, api:str='ollama', model:str="phi4:latest", type_reuse:bool=False,
@@ -427,29 +424,3 @@ def retrieve_seed_types(file_path:str, log_path_ctd:str, clusters:list[list[tupl
                     inverted_index[value] = set(answer)
 
     return semantic_types, inverted_index, communities_types, annotations_stage_1, total_input_seed, total_output_seed
-
-if __name__ == "__main__":
-
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--config', type=str, default='configs/llm_baseline.yaml')
-    parser.add_argument('-sp', '--store_path', type=str)
-    args = parser.parse_args()
-    with open(args.config, 'r') as f:
-        config = yaml.safe_load(f)
-
-
-    results = llm_cta_directory(**config)
-
-    if config.get('multiple_types', False):
-         mp_param = 'multiple_types_'
-    else:
-         mp_param = ''
-
-    if config.get('type_reuse', False):
-         ccta_param = '_type-reuse'
-    else:
-         ccta_param = ''
-
-    #Store results
-    with open(os.path.join(args.store_path,f'cta_{config["prompt_type"]}_{config["api"]}_{config["model"].replace("/", "_")}_{config["coverage"]}_{mp_param}rows_{config["number_of_rows"]}_temperature_{config["temperature"]}{ccta_param}.pickle'), 'wb') as file:
-        pkl.dump(results, file)
