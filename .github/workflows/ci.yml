@@ -1,0 +1,33 @@
+# Check that the package builds, installs and imports, on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Build
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          twine check --strict dist/*
+      - name: Install the wheel
+        # The CPU build of PyTorch, much smaller than the default CUDA one.
+        run: pip install --extra-index-url https://download.pytorch.org/whl/cpu dist/*.whl
+      - name: Check the package
+        working-directory: /tmp
+        run: |
+          python -c "import stratyper; from stratyper import Stratyper; import stratyper.llm_inference, stratyper.cli; print(stratyper.__version__)"
+          stratyper --help
+          stratyper-llm-baseline --help

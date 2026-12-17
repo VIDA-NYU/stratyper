@@ -1,4 +1,4 @@
-from utils import df_to_text, sample_values_to_text
+from .utils import df_to_text, sample_values_to_text
 import pandas as pd
 from collections import Counter
 

@@ -2,17 +2,21 @@ import pandas as pd
 import numpy as np
 import os
 from sentence_transformers import SentenceTransformer
-from utils import standardize_column
+from .utils import standardize_column
 from tqdm import tqdm
 from collections import OrderedDict
 import string
 import nltk 
 import math
 from scipy.stats import kurtosis, skew
-from constants import NAN_VALUES
+from .constants import NAN_VALUES
 import torch
 
 def _get_device() -> str:
+    # STRATYPER_DEVICE chooses the device for embeddings (e.g. "cpu", "cuda",
+    # "mps"); otherwise the GPU if there is one.
+    if os.getenv("STRATYPER_DEVICE"):
+        return os.environ["STRATYPER_DEVICE"]
     if torch.backends.mps.is_available():
         return "mps"
     if torch.cuda.is_available():
